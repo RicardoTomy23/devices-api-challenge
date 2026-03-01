@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using Devices.Api.Contracts.Responses;
 using Devices.Api.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Xunit;
@@ -25,8 +26,12 @@ namespace Devices.Api.IntegrationTests.Controllers
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<string>();
-            content.Should().Be("API is running");
+            var content =
+                await response.Content.ReadFromJsonAsync<HealthResponse>();
+
+            content.Should().NotBeNull();
+            content!.Status.Should().Be("Healthy");
+            content.Message.Should().Be("API is running");
         }
     }
 }

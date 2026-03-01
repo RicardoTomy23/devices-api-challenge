@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Devices.Api.Contracts.Responses;
 
 namespace Devices.Api.Controllers
 {
@@ -9,7 +10,11 @@ namespace Devices.Api.Controllers
         [HttpGet]
         public IActionResult Get()
         {
-            return Ok("API is running");
+            return Ok(new HealthResponse
+            {
+                Status = "Healthy",
+                Message = "API is running"
+            });
         }
     }
 }
