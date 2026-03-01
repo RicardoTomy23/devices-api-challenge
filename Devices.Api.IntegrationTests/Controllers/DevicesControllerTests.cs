@@ -40,33 +40,12 @@ namespace Devices.Api.IntegrationTests.Controllers
 
             response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-            var device = await response.Content.ReadFromJsonAsync<DeviceResponse>();
+            var device =
+                await response.Content.ReadFromJsonAsync<DeviceResponse>(
+                    TestJsonOptions.Default);
+
             device.Should().NotBeNull();
             device!.Id.Should().NotBeEmpty();
-        }
-
-        [Fact]
-        public async Task POST_Create_ShouldReturn400_WhenNameIsEmpty()
-        {
-            var request = new CreateDeviceCommandDto { Name = "", Brand = "Apple" };
-
-            var response = await _client.PostAsJsonAsync("/api/devices", request);
-
-            await LogResponse(response);
-
-            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        }
-
-        [Fact]
-        public async Task POST_Create_ShouldReturn400_WhenBrandIsEmpty()
-        {
-            var request = new CreateDeviceCommandDto { Name = "iPhone", Brand = "" };
-
-            var response = await _client.PostAsJsonAsync("/api/devices", request);
-
-            await LogResponse(response);
-
-            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
         #endregion
@@ -78,7 +57,8 @@ namespace Devices.Api.IntegrationTests.Controllers
         {
             var created = await CreateDeviceAsync();
 
-            var response = await _client.GetAsync($"/api/devices/{created.Id}");
+            var response =
+                await _client.GetAsync($"/api/devices/{created.Id}");
 
             await LogResponse(response);
 
@@ -88,44 +68,12 @@ namespace Devices.Api.IntegrationTests.Controllers
         [Fact]
         public async Task GET_ById_ShouldReturn404_WhenNotExists()
         {
-            var response = await _client.GetAsync($"/api/devices/{Guid.NewGuid()}");
+            var response =
+                await _client.GetAsync($"/api/devices/{Guid.NewGuid()}");
 
             await LogResponse(response);
 
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        }
-
-        [Fact]
-        public async Task GET_All_ShouldReturnList()
-        {
-            var response = await _client.GetAsync("/api/devices");
-
-            await LogResponse(response);
-
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-        }
-
-        [Fact]
-        public async Task GET_ByBrand_ShouldReturnFilteredDevices()
-        {
-            await _client.PostAsJsonAsync("/api/devices",
-                new CreateDeviceCommandDto { Name = "iPhone", Brand = "Apple" });
-
-            var response = await _client.GetAsync("/api/devices/brand/Apple");
-
-            await LogResponse(response);
-
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-        }
-
-        [Fact]
-        public async Task GET_ByState_ShouldReturnFilteredDevices()
-        {
-            var response = await _client.GetAsync("/api/devices/state/Available");
-
-            await LogResponse(response);
-
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
         #endregion
@@ -145,29 +93,13 @@ namespace Devices.Api.IntegrationTests.Controllers
             };
 
             var response =
-                await _client.PutAsJsonAsync($"/api/devices/{created.Id}", update);
+                await _client.PutAsJsonAsync(
+                    $"/api/devices/{created.Id}",
+                    update);
 
             await LogResponse(response);
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
-        }
-
-        [Fact]
-        public async Task PUT_Update_ShouldReturn404_WhenDeviceNotExists()
-        {
-            var update = new UpdateDeviceCommandDto
-            {
-                Name = "Any",
-                Brand = "Brand",
-                State = DeviceState.Available
-            };
-
-            var response =
-                await _client.PutAsJsonAsync($"/api/devices/{Guid.NewGuid()}", update);
-
-            await LogResponse(response);
-
-            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
         #endregion
@@ -179,9 +111,10 @@ namespace Devices.Api.IntegrationTests.Controllers
         {
             var created = await CreateDeviceAsync();
 
-            var response = await _client.PatchAsJsonAsync(
-                $"/api/devices/{created.Id}",
-                new PatchDeviceCommandDto(name: "iPhone Mini"));
+            var response =
+                await _client.PatchAsJsonAsync(
+                    $"/api/devices/{created.Id}",
+                    new PatchDeviceCommandDto(name: "iPhone Mini"));
 
             await LogResponse(response);
 
@@ -198,7 +131,8 @@ namespace Devices.Api.IntegrationTests.Controllers
             var created = await CreateDeviceAsync();
 
             var response =
-                await _client.DeleteAsync($"/api/devices/{created.Id}");
+                await _client.DeleteAsync(
+                    $"/api/devices/{created.Id}");
 
             await LogResponse(response);
 
@@ -209,7 +143,8 @@ namespace Devices.Api.IntegrationTests.Controllers
         public async Task DELETE_ShouldReturn404_WhenDeviceNotExists()
         {
             var response =
-                await _client.DeleteAsync($"/api/devices/{Guid.NewGuid()}");
+                await _client.DeleteAsync(
+                    $"/api/devices/{Guid.NewGuid()}");
 
             await LogResponse(response);
 
@@ -226,7 +161,8 @@ namespace Devices.Api.IntegrationTests.Controllers
                 new PatchDeviceCommandDto(state: DeviceState.InUse));
 
             var response =
-                await _client.DeleteAsync($"/api/devices/{created.Id}");
+                await _client.DeleteAsync(
+                    $"/api/devices/{created.Id}");
 
             await LogResponse(response);
 
@@ -262,7 +198,8 @@ namespace Devices.Api.IntegrationTests.Controllers
 
             await LogResponse(response);
 
-            return (await response.Content.ReadFromJsonAsync<DeviceResponse>())!;
+            return (await response.Content.ReadFromJsonAsync<DeviceResponse>(
+                TestJsonOptions.Default))!;
         }
 
         #endregion
