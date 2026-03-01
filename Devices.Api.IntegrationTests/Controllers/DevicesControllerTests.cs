@@ -175,6 +175,9 @@ namespace Devices.Api.IntegrationTests.Controllers
 
         private async Task LogResponse(HttpResponseMessage response)
         {
+            if (response.IsSuccessStatusCode)
+                return;
+
             var content = await response.Content.ReadAsStringAsync();
 
             _output.WriteLine("");
