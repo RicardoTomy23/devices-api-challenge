@@ -96,6 +96,13 @@ public sealed class DevicesController : ControllerBase
     public async Task<IActionResult> GetById(Guid id)
     {
         var result = await _getById.ExecuteAsync(id);
+
+        if (result == null)
+        {
+            // Retornar 404 NotFound quando o dispositivo não existir
+            return NotFound(new { message = "Device not found." });
+        }
+
         return Ok(result);
     }
 
