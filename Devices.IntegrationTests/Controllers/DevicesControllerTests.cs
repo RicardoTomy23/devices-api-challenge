@@ -9,12 +9,20 @@ using Xunit.Abstractions;
 
 namespace Devices.IntegrationTests.Controllers
 {
+    /// <summary>
+    /// End-to-end integration tests for Devices API controller.
+    /// Validates HTTP contract, routing, serialization,
+    /// middleware behavior and persistence integration.
+    /// </summary>
     public sealed class DevicesControllerTests
         : IClassFixture<CustomWebApplicationFactory>
     {
         private readonly HttpClient _client;
         private readonly ITestOutputHelper _output;
 
+        /// <summary>
+        /// Initializes HTTP client using test server factory.
+        /// </summary>
         public DevicesControllerTests(
             CustomWebApplicationFactory factory,
             ITestOutputHelper output)
@@ -25,6 +33,10 @@ namespace Devices.IntegrationTests.Controllers
 
         #region CREATE
 
+        /// <summary>
+        /// Ensures device creation returns HTTP 201
+        /// and a valid persisted device response.
+        /// </summary>
         [Fact]
         public async Task POST_Create_ShouldReturn201AndDevice()
         {
@@ -34,7 +46,8 @@ namespace Devices.IntegrationTests.Controllers
                 Brand = "Apple"
             };
 
-            var response = await _client.PostAsJsonAsync("/api/devices", request);
+            var response =
+                await _client.PostAsJsonAsync("/api/devices", request);
 
             await LogResponse(response);
 
@@ -52,6 +65,9 @@ namespace Devices.IntegrationTests.Controllers
 
         #region GET
 
+        /// <summary>
+        /// Ensures an existing device can be retrieved by Id.
+        /// </summary>
         [Fact]
         public async Task GET_ById_ShouldReturnDevice_WhenExists()
         {
@@ -65,6 +81,9 @@ namespace Devices.IntegrationTests.Controllers
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
+        /// <summary>
+        /// Ensures API returns 404 when device does not exist.
+        /// </summary>
         [Fact]
         public async Task GET_ById_ShouldReturn404_WhenNotExists()
         {
@@ -80,6 +99,9 @@ namespace Devices.IntegrationTests.Controllers
 
         #region UPDATE
 
+        /// <summary>
+        /// Ensures PUT fully updates device data.
+        /// </summary>
         [Fact]
         public async Task PUT_Update_ShouldReturnUpdatedDevice()
         {
@@ -106,6 +128,10 @@ namespace Devices.IntegrationTests.Controllers
 
         #region PATCH
 
+        /// <summary>
+        /// Ensures PATCH updates only provided fields
+        /// without affecting remaining properties.
+        /// </summary>
         [Fact]
         public async Task PATCH_ShouldUpdateOnlyProvidedFields()
         {
@@ -125,6 +151,10 @@ namespace Devices.IntegrationTests.Controllers
 
         #region DELETE
 
+        /// <summary>
+        /// Ensures device deletion succeeds
+        /// and returns HTTP 204.
+        /// </summary>
         [Fact]
         public async Task DELETE_ShouldReturn204_WhenSuccess()
         {
@@ -139,6 +169,10 @@ namespace Devices.IntegrationTests.Controllers
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
+        /// <summary>
+        /// Ensures deletion of non-existing device
+        /// returns HTTP 404.
+        /// </summary>
         [Fact]
         public async Task DELETE_ShouldReturn404_WhenDeviceNotExists()
         {
@@ -151,6 +185,10 @@ namespace Devices.IntegrationTests.Controllers
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
+        /// <summary>
+        /// Ensures business rule prevents deletion
+        /// of devices currently in use.
+        /// </summary>
         [Fact]
         public async Task DELETE_ShouldReturn409_WhenDeviceInUse()
         {
@@ -173,6 +211,10 @@ namespace Devices.IntegrationTests.Controllers
 
         #region Helpers
 
+        /// <summary>
+        /// Logs API error responses to test output
+        /// to simplify debugging integration failures.
+        /// </summary>
         private async Task LogResponse(HttpResponseMessage response)
         {
             if (response.IsSuccessStatusCode)
@@ -189,6 +231,10 @@ namespace Devices.IntegrationTests.Controllers
             _output.WriteLine("");
         }
 
+        /// <summary>
+        /// Helper responsible for creating a valid device
+        /// through API before executing test scenarios.
+        /// </summary>
         private async Task<DeviceResponse> CreateDeviceAsync()
         {
             var response = await _client.PostAsJsonAsync(
