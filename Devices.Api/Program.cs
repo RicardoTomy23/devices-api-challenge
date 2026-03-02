@@ -12,27 +12,48 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Controllers
+/////////////////////////////////////////////////////////
+// Controllers configuration
+/////////////////////////////////////////////////////////
+
+// Registers controllers and configures JSON serialization behavior
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        // mantém PascalCase dos enums
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null));
+        // Keeps enum serialization in PascalCase instead of camelCase
+        options.JsonSerializerOptions.Converters
+            .Add(new JsonStringEnumConverter(namingPolicy: null));
     });
 
-// Swagger / OpenAPI
+/////////////////////////////////////////////////////////
+// Swagger / OpenAPI configuration
+/////////////////////////////////////////////////////////
+
+// Enables endpoint discovery and API documentation generation
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// DbContext
+/////////////////////////////////////////////////////////
+// Database configuration
+/////////////////////////////////////////////////////////
+
+// Registers DbContext using SQLite provider
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Repositories
+/////////////////////////////////////////////////////////
+// Dependency Injection - Infrastructure Layer
+/////////////////////////////////////////////////////////
+
+// Repository abstraction mapped to its concrete implementation
 builder.Services.AddScoped<IDeviceRepository, DeviceRepository>();
 
-// Use Cases
+/////////////////////////////////////////////////////////
+// Dependency Injection - Application Use Cases
+/////////////////////////////////////////////////////////
+
+// Registers application use cases following Clean Architecture principles
 builder.Services.AddScoped<CreateDeviceUseCase>();
 builder.Services.AddScoped<UpdateDeviceUseCase>();
 builder.Services.AddScoped<PatchDeviceUseCase>();
@@ -48,19 +69,30 @@ var app = builder.Build();
 // HTTP Request Pipeline
 /////////////////////////////////////////////////////////
 
-// Middleware global de tratamento de exceções (captura DomainException, ConflictException, etc.)
+// Global exception handling middleware
+// Ensures consistent error responses across the API
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
+// Enables Swagger UI only in Development environment
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+// Enforces HTTPS requests
 app.UseHttpsRedirection();
+
 app.UseAuthorization();
+
+// Maps controller endpoints
 app.MapControllers();
 
+/////////////////////////////////////////////////////////
+// Database migration on startup
+/////////////////////////////////////////////////////////
+
+// Automatically applies pending EF Core migrations at application startup
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -69,4 +101,5 @@ using (var scope = app.Services.CreateScope())
 
 app.Run();
 
+// Required for integration testing support
 public partial class Program { }
