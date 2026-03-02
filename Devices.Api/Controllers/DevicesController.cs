@@ -50,6 +50,7 @@ public sealed class DevicesController : ControllerBase
         var command = new CreateDeviceCommand(request.Name, request.Brand);
         var result = await _create.ExecuteAsync(command);
 
+        // Return 201 Created with location header pointing to GET by ID endpoint
         return CreatedAtAction(
             nameof(GetById),
             new { id = result.Id },
@@ -57,7 +58,7 @@ public sealed class DevicesController : ControllerBase
         );
     }
 
-    // ---------------- UPDATE (PUT completo) ----------------
+    // ---------------- UPDATE (full PUT) ----------------
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateDeviceCommandDto request)
     {
@@ -69,27 +70,27 @@ public sealed class DevicesController : ControllerBase
         );
 
         var result = await _update.ExecuteAsync(command);
-        return Ok(result);
+        return Ok(result); // Return 200 OK with updated device
     }
 
-    // ---------------- PATCH (atualização parcial) ----------------
+    // ---------------- PATCH (partial update) ----------------
     [HttpPatch("{id:guid}")]
     public async Task<IActionResult> Patch(Guid id, [FromBody] PatchDeviceCommandDto request)
     {
         if (request == null)
             return BadRequest("Request body cannot be null.");
 
-        // Criando o command usando o Id da URL, não do payload
+        // Create command using the ID from the URL, not from the payload
         var command = new PatchDeviceCommand
         {
-            Id = id,                  // Id vem da URL
-            Name = request.Name,       // Campos opcionais do payload
+            Id = id,                  // ID comes from the URL
+            Name = request.Name,       // Optional fields from payload
             Brand = request.Brand,
             State = request.State
         };
 
         var result = await _patch.ExecuteAsync(command);
-        return Ok(result);
+        return Ok(result); // Return 200 OK with partially updated device
     }
 
     // ---------------- GET BY ID ----------------
@@ -99,11 +100,11 @@ public sealed class DevicesController : ControllerBase
         try
         {
             var result = await _getById.ExecuteAsync(id);
-            return Ok(result);
+            return Ok(result); // Return 200 OK with device data
         }
         catch (DomainException ex)
         {
-            return NotFound(new { message = ex.Message });
+            return NotFound(new { message = ex.Message }); // Return 404 if device does not exist
         }
     }
 
@@ -112,7 +113,7 @@ public sealed class DevicesController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var result = await _getAll.ExecuteAsync();
-        return Ok(result);
+        return Ok(result); // Return 200 OK with all devices
     }
 
     // ---------------- GET BY BRAND ----------------
@@ -120,7 +121,7 @@ public sealed class DevicesController : ControllerBase
     public async Task<IActionResult> GetByBrand(string brand)
     {
         var result = await _getByBrand.ExecuteAsync(brand);
-        return Ok(result);
+        return Ok(result); // Return 200 OK with devices filtered by brand
     }
 
     // ---------------- GET BY STATE ----------------
@@ -128,7 +129,7 @@ public sealed class DevicesController : ControllerBase
     public async Task<IActionResult> GetByState(DeviceState state)
     {
         var result = await _getByState.ExecuteAsync(state);
-        return Ok(result);
+        return Ok(result); // Return 200 OK with devices filtered by state
     }
 
     // ---------------- DELETE ----------------
@@ -138,15 +139,15 @@ public sealed class DevicesController : ControllerBase
         try
         {
             await _delete.ExecuteAsync(id);
-            return NoContent(); // 204 quando deletado com sucesso
+            return NoContent(); // Return 204 No Content when successfully deleted
         }
         catch (Devices.Domain.Exceptions.ConflictException ex)
         {
-            return Conflict(new { message = ex.Message }); // 409 para dispositivos in-use
+            return Conflict(new { message = ex.Message }); // Return 409 if device is in use
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(new { message = ex.Message }); // 404 quando device não existe
+            return NotFound(new { message = ex.Message }); // Return 404 if device does not exist
         }
     }
 }
