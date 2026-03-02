@@ -3,6 +3,8 @@ using Devices.Domain.Exceptions;
 
 namespace Devices.Domain.Entities;
 
+// Aggregate Root representing a physical or logical device
+// Responsible for enforcing all business invariants related to Device lifecycle
 public class Device
 {
     public Guid Id { get; private set; }
@@ -11,13 +13,15 @@ public class Device
     public DeviceState State { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    // EF Core
+    // Required by EF Core for materialization
+    // Prevents invalid instantiation outside ORM context
     protected Device()
     {
         Name = null!;
         Brand = null!;
     }
 
+    // Private constructor guarantees controlled creation via factory
     private Device(string name, string brand)
     {
         Id = Guid.NewGuid();
@@ -27,7 +31,7 @@ public class Device
         CreatedAt = DateTime.UtcNow;
     }
 
-    // Fábrica para criar novo dispositivo
+    // Factory method responsible for enforcing creation invariants
     public static Device Create(string name, string brand)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -39,10 +43,12 @@ public class Device
         return new Device(name, brand);
     }
 
-    // Atualização parcial (PATCH)
+    // Partial update (PATCH semantics)
+    // Updates only provided fields while preserving domain rules
     public void Patch(string? name = null, string? brand = null, DeviceState? state = null)
     {
-        // Regras de negócio: Name e Brand não podem ser alterados se InUse
+        // Business rule:
+        // Devices currently in use cannot change identity attributes
         if (State == DeviceState.InUse &&
             (name is not null || brand is not null))
         {
@@ -66,14 +72,17 @@ public class Device
             Brand = brand;
         }
 
+        // State transition allowed independently
         if (state.HasValue)
             State = state.Value;
     }
 
-    // Atualização completa (PUT)
+    // Full update (PUT semantics)
+    // Replaces device mutable attributes while preserving invariants
     public void Update(string name, string brand, DeviceState state)
     {
-        // Regras de negócio: Name e Brand não podem ser alterados se InUse
+        // Business rule:
+        // Identity attributes cannot change while device is in active use
         if (State == DeviceState.InUse &&
             (Name != name || Brand != brand))
         {
@@ -90,10 +99,12 @@ public class Device
         Name = name;
         Brand = brand;
         State = state;
-        // CreatedAt não pode ser alterado nunca!
+
+        // CreatedAt is immutable by design
     }
 
-    // Validação para deletar dispositivo
+    // Validates whether the device can be safely deleted
+    // Protects system consistency from removing active resources
     public void EnsureCanBeDeleted()
     {
         if (State == DeviceState.InUse)
