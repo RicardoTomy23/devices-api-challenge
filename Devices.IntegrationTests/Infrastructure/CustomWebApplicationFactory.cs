@@ -1,5 +1,4 @@
 ﻿using Devices.Infrastructure.Data;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -14,56 +13,47 @@ namespace Devices.IntegrationTests.Infrastructure
 {
     /// <summary>
     /// Custom WebApplicationFactory used for Integration Tests.
-    /// 
-    /// Responsibilities:
-    /// - Bootstraps the full API pipeline
-    /// - Overrides runtime configuration
-    /// - Replaces production database with in-memory SQLite
-    /// - Ensures isolated and repeatable test execution
+    /// Replaces production infrastructure with an in-memory SQLite database.
     /// </summary>
     public sealed class CustomWebApplicationFactory
         : WebApplicationFactory<Program>, IDisposable
     {
         /// <summary>
         /// Shared SQLite in-memory connection.
-        /// Must remain open during test execution,
-        /// otherwise database state is lost.
+        /// The database exists while this connection remains open.
         /// </summary>
         private SqliteConnection? _connection;
 
         /// <summary>
-        /// Creates a customized host for integration testing.
-        /// Overrides environment, configuration and services.
+        /// Prevents database initialization from running multiple times.
         /// </summary>
+        private bool _databaseInitialized;
+
         protected override IHost CreateHost(IHostBuilder builder)
         {
-            // Defines custom runtime environment
             builder.UseEnvironment("IntegrationTests");
 
             /////////////////////////////////////////////////////////
-            // Override application configuration in-memory
+            // Override configuration
             /////////////////////////////////////////////////////////
-            builder.ConfigureAppConfiguration((context, config) =>
+            builder.ConfigureAppConfiguration(config =>
             {
-                var inMemorySettings = new Dictionary<string, string?>
+                var settings = new Dictionary<string, string?>
                 {
-                    // SQLite in-memory database
                     ["ConnectionStrings:DefaultConnection"] = "DataSource=:memory:",
-
-                    // Reduce logging noise during tests
                     ["Logging:LogLevel:Default"] = "Warning",
                     ["Logging:LogLevel:Microsoft"] = "Warning"
                 };
 
-                config.AddInMemoryCollection(inMemorySettings);
+                config.AddInMemoryCollection(settings);
             });
 
             /////////////////////////////////////////////////////////
-            // Replace infrastructure services
+            // Replace services
             /////////////////////////////////////////////////////////
             builder.ConfigureServices(services =>
             {
-                // Remove original DbContext registration
+                // Remove existing DbContext registration
                 var descriptor = services
                     .SingleOrDefault(d =>
                         d.ServiceType == typeof(DbContextOptions<AppDbContext>));
@@ -72,13 +62,16 @@ namespace Devices.IntegrationTests.Infrastructure
                     services.Remove(descriptor);
 
                 /////////////////////////////////////////////////////////
-                // Create persistent SQLite in-memory connection
+                // Create ONE shared SQLite connection
                 /////////////////////////////////////////////////////////
-                _connection = new SqliteConnection("DataSource=:memory:");
-                _connection.Open();
+                if (_connection == null)
+                {
+                    _connection = new SqliteConnection("DataSource=:memory:");
+                    _connection.Open();
+                }
 
                 /////////////////////////////////////////////////////////
-                // Register DbContext using test database
+                // Register DbContext
                 /////////////////////////////////////////////////////////
                 services.AddDbContext<AppDbContext>(options =>
                 {
@@ -86,24 +79,28 @@ namespace Devices.IntegrationTests.Infrastructure
                 });
 
                 /////////////////////////////////////////////////////////
-                // Ensure database schema creation
+                // Build provider and initialize DB ONCE
                 /////////////////////////////////////////////////////////
-                var serviceProvider = services.BuildServiceProvider();
+                var sp = services.BuildServiceProvider();
 
-                using var scope = serviceProvider.CreateScope();
+                using var scope = sp.CreateScope();
                 var db = scope.ServiceProvider
                     .GetRequiredService<AppDbContext>();
 
-                // Creates tables based on EF Core model
-                db.Database.EnsureCreated();
+                if (!_databaseInitialized)
+                {
+                    db.Database.EnsureDeleted();
+                    db.Database.EnsureCreated();
+
+                    _databaseInitialized = true;
+                }
             });
 
             return base.CreateHost(builder);
         }
 
         /// <summary>
-        /// Disposes database connection after test execution.
-        /// Prevents memory leaks and locked resources.
+        /// Dispose SQLite connection after all tests.
         /// </summary>
         protected override void Dispose(bool disposing)
         {

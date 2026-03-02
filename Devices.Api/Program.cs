@@ -92,10 +92,16 @@ app.MapControllers();
 // Database migration on startup
 /////////////////////////////////////////////////////////
 
-// Automatically applies pending EF Core migrations at application startup
-using (var scope = app.Services.CreateScope())
+// Automatically applies pending EF Core migrations at application startup.
+// Skipped during Integration Tests because the test host manages
+// database creation and lifecycle using an in-memory SQLite instance.
+if (!app.Environment.IsEnvironment("IntegrationTests"))
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
     db.Database.Migrate();
 }
 
