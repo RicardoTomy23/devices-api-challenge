@@ -1,6 +1,6 @@
 ﻿using Devices.Application.DTOs;
 using Devices.Application.Interfaces;
-using Devices.Domain.Exceptions;
+using Devices.Domain.Exceptions; // <-- DomainException
 
 namespace Devices.Application.UseCases.ReadDevice
 {

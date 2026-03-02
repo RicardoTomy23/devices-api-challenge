@@ -1,10 +1,11 @@
 ﻿using Devices.Application.DTOs;
 using Devices.Application.UseCases.CreateDevice;
-using Devices.Application.UseCases.ReadDevice;
-using Devices.Application.UseCases.UpdateDevice;
 using Devices.Application.UseCases.DeleteDevice;
 using Devices.Application.UseCases.PatchDevice;
+using Devices.Application.UseCases.ReadDevice;
+using Devices.Application.UseCases.UpdateDevice;
 using Devices.Domain.Enums;
+using Devices.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Devices.Api.Controllers;
@@ -95,15 +96,15 @@ public sealed class DevicesController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var result = await _getById.ExecuteAsync(id);
-
-        if (result == null)
+        try
         {
-            // Retornar 404 NotFound quando o dispositivo não existir
-            return NotFound(new { message = "Device not found." });
+            var result = await _getById.ExecuteAsync(id);
+            return Ok(result);
         }
-
-        return Ok(result);
+        catch (DomainException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     // ---------------- GET ALL ----------------
