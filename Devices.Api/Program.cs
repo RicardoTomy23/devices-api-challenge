@@ -73,12 +73,9 @@ var app = builder.Build();
 // Ensures consistent error responses across the API
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// Enables Swagger UI only in Development environment
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Enables Swagger UI for API testing and technical evaluation (enabled in all environments)
+app.UseSwagger();
+app.UseSwaggerUI();
 
 // Enforces HTTPS requests
 app.UseHttpsRedirection();

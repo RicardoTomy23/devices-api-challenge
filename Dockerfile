@@ -16,11 +16,20 @@ RUN dotnet publish Devices.Api/Devices.Api.csproj \
     -o /app/publish \
     /p:UseAppHost=false
 
+
 # =========================
 # Runtime stage
 # =========================
 FROM mcr.microsoft.com/dotnet/aspnet:9.0
+
 WORKDIR /app
+
+# Create persistent database folder
+RUN mkdir /data
+
+# Set environment
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ASPNETCORE_URLS=http://+:8080
 
 COPY --from=build /app/publish .
 
