@@ -5,24 +5,27 @@ using System.Text.Json;
 
 namespace Devices.Api.Middlewares
 {
+    // Global middleware to catch and handle exceptions across the request pipeline
     public class ExceptionHandlingMiddleware
     {
         private readonly RequestDelegate _next;
 
         public ExceptionHandlingMiddleware(RequestDelegate next)
         {
-            _next = next;
+            _next = next; // Next middleware/controller in the pipeline
         }
 
+        // Intercepts incoming requests and handles specific exceptions
         public async Task InvokeAsync(HttpContext context)
         {
             try
             {
-                await _next(context); // chama próximo middleware / controller
+                await _next(context); // Forward request down the pipeline
             }
             catch (DomainException ex)
             {
-                context.Response.StatusCode = (int)HttpStatusCode.BadRequest; // 400
+                // Domain-specific errors: return 400 Bad Request
+                context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
                 context.Response.ContentType = "application/json";
 
                 var response = JsonSerializer.Serialize(new { message = ex.Message });
@@ -30,7 +33,8 @@ namespace Devices.Api.Middlewares
             }
             catch (ConflictException ex)
             {
-                context.Response.StatusCode = (int)HttpStatusCode.Conflict; // 409
+                // Business conflicts: return 409 Conflict
+                context.Response.StatusCode = (int)HttpStatusCode.Conflict;
                 context.Response.ContentType = "application/json";
 
                 var response = JsonSerializer.Serialize(new { message = ex.Message });
@@ -38,7 +42,8 @@ namespace Devices.Api.Middlewares
             }
             catch (KeyNotFoundException ex)
             {
-                context.Response.StatusCode = (int)HttpStatusCode.NotFound; // 404
+                // Resource not found: return 404 Not Found
+                context.Response.StatusCode = (int)HttpStatusCode.NotFound;
                 context.Response.ContentType = "application/json";
 
                 var response = JsonSerializer.Serialize(new { message = ex.Message });
@@ -46,7 +51,8 @@ namespace Devices.Api.Middlewares
             }
             catch (Exception)
             {
-                context.Response.StatusCode = (int)HttpStatusCode.InternalServerError; // 500
+                // Unexpected errors: return 500 Internal Server Error
+                context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
                 context.Response.ContentType = "application/json";
 
                 var response = JsonSerializer.Serialize(new { message = "An unexpected error occurred." });
