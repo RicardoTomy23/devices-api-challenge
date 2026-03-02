@@ -1,13 +1,13 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using Devices.Application.DTOs;
-using Devices.Api.IntegrationTests.Infrastructure;
+using Devices.IntegrationTests.Infrastructure;
 using Devices.Domain.Enums;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Devices.Api.IntegrationTests.Controllers
+namespace Devices.IntegrationTests.Controllers
 {
     public sealed class DevicesControllerTests
         : IClassFixture<CustomWebApplicationFactory>

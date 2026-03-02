@@ -1,11 +1,11 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using Devices.Api.Contracts.Responses;
-using Devices.Api.IntegrationTests.Infrastructure;
+using Devices.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Xunit;
 
-namespace Devices.Api.IntegrationTests.Controllers
+namespace Devices.IntegrationTests.Controllers
 {
     public sealed class HealthControllerTests
         : IClassFixture<CustomWebApplicationFactory>

@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Devices.Api.IntegrationTests.Infrastructure
+namespace Devices.IntegrationTests.Infrastructure
 {
     public static class TestJsonOptions
     {

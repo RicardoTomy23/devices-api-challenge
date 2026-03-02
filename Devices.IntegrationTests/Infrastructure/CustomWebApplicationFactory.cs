@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Linq;
 
-namespace Devices.Api.IntegrationTests.Infrastructure
+namespace Devices.IntegrationTests.Infrastructure
 {
     public sealed class CustomWebApplicationFactory
         : WebApplicationFactory<Program>
