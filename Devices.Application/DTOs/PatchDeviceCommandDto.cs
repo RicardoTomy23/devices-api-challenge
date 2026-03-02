@@ -3,24 +3,27 @@
 namespace Devices.Application.DTOs
 {
     /// <summary>
-    /// DTO para atualização parcial (PATCH) de um dispositivo
-    /// Todos os campos são opcionais.
-    /// O Id será obtido da URL do endpoint, não do payload.
+    /// DTO used for partial updates (PATCH) of a device.
+    /// All properties are optional and only provided fields will be updated.
+    /// The device Id is obtained from the endpoint route, not from the request payload.
     /// </summary>
     public sealed class PatchDeviceCommandDto
     {
-        //public Guid Id { get; init; }                   // Obrigatório para identificar o Device
-        public string? Name { get; init; }             // Opcional: novo Name
-        public string? Brand { get; init; }            // Opcional: novo Brand
-        public DeviceState? State { get; init; }       // Opcional: novo State
+        // Optional: updated device name
+        public string? Name { get; init; }
 
-        //public PatchDeviceCommandDto(Guid id, string? name = null, string? brand = null, DeviceState? state = null)
-        public PatchDeviceCommandDto(string? name = null, string? brand = null, DeviceState? state = null)
+        // Optional: updated device brand
+        public string? Brand { get; init; }
+
+        // Optional: updated device lifecycle state
+        public DeviceState? State { get; init; }
+
+        // Initializes a partial update command with optional values
+        public PatchDeviceCommandDto(
+            string? name = null,
+            string? brand = null,
+            DeviceState? state = null)
         {
-            //if (id == Guid.Empty)
-            //    throw new ArgumentException("Id cannot be empty.", nameof(id));
-
-            //Id = id;
             Name = name;
             Brand = brand;
             State = state;
