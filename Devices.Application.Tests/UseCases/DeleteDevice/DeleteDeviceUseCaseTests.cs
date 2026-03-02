@@ -11,11 +11,14 @@ using Xunit;
 
 namespace Devices.Application.Tests.UseCases.DeleteDevice
 {
+    // Unit tests validating DeleteDeviceUseCase behavior
+    // Ensures correct orchestration, rule enforcement, and repository interaction
     public sealed class DeleteDeviceUseCaseTests
     {
         private readonly Mock<IDeviceRepository> _repositoryMock;
         private readonly DeleteDeviceUseCase _useCase;
 
+        // Initializes mocked dependencies for isolated unit testing
         public DeleteDeviceUseCaseTests()
         {
             _repositoryMock = new Mock<IDeviceRepository>();
@@ -25,7 +28,7 @@ namespace Devices.Application.Tests.UseCases.DeleteDevice
         [Fact]
         public async Task ExecuteAsync_ShouldDeleteDevice_WhenDeviceExistsAndIsNotInUse()
         {
-            // Arrange
+            // Arrange: existing device eligible for deletion
             var deviceId = Guid.NewGuid();
             var device = Device.Create("SERIAL-123", "Apple");
 
@@ -36,9 +39,10 @@ namespace Devices.Application.Tests.UseCases.DeleteDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(deviceId);
 
-            // Assert
+            // Assert: operation succeeds without exceptions
             await act.Should().NotThrowAsync();
 
+            // Verify deletion was executed
             _repositoryMock.Verify(
                 r => r.DeleteAsync(device),
                 Times.Once
@@ -48,7 +52,7 @@ namespace Devices.Application.Tests.UseCases.DeleteDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowKeyNotFoundException_WhenDeviceDoesNotExist()
         {
-            // Arrange
+            // Arrange: repository returns no device
             var deviceId = Guid.NewGuid();
 
             _repositoryMock
@@ -58,11 +62,12 @@ namespace Devices.Application.Tests.UseCases.DeleteDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(deviceId);
 
-            // Assert
+            // Assert: not found scenario
             await act.Should()
                 .ThrowAsync<KeyNotFoundException>()
                 .WithMessage("Device not found.");
 
+            // Ensure deletion was never attempted
             _repositoryMock.Verify(
                 r => r.DeleteAsync(It.IsAny<Device>()),
                 Times.Never
@@ -72,7 +77,7 @@ namespace Devices.Application.Tests.UseCases.DeleteDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowConflictException_WhenDeviceIsInUse()
         {
-            // Arrange
+            // Arrange: device currently in use
             var deviceId = Guid.NewGuid();
             var device = Device.Create("SERIAL-456", "Samsung");
 
@@ -85,27 +90,28 @@ namespace Devices.Application.Tests.UseCases.DeleteDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(deviceId);
 
-            // Assert
+            // Assert: business rule violation
             await act.Should()
                 .ThrowAsync<ConflictException>()
                 .WithMessage("In-use devices cannot be deleted.");
 
+            // Ensure deletion was never executed
             _repositoryMock.Verify(
                 r => r.DeleteAsync(It.IsAny<Device>()),
                 Times.Never
             );
         }
 
-        // 🔧 Helper de teste (reflection isolada)
+        // Test helper used to modify entity state via reflection
+        // Allows simulation of domain scenarios without breaking encapsulation
         private static void SetDeviceState(Device device, DeviceState state)
         {
             var property = typeof(Device)
                 .GetProperty("State", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
-            property.Should().NotBeNull("Device.State precisa existir");
+            property.Should().NotBeNull("Device.State must exist");
 
             property!.SetValue(device, state);
         }
     }
 }
-

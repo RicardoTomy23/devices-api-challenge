@@ -11,11 +11,14 @@ using Xunit;
 
 namespace Devices.Application.Tests.UseCases.ReadDevice
 {
+    // Unit tests validating GetDevicesByStateUseCase behavior
+    // Ensures devices are filtered correctly by state
     public sealed class GetDevicesByStateUseCaseTests
     {
         private readonly Mock<IDeviceRepository> _repositoryMock;
         private readonly GetDevicesByStateUseCase _useCase;
 
+        // Initializes mocked dependencies for isolated unit testing
         public GetDevicesByStateUseCaseTests()
         {
             _repositoryMock = new Mock<IDeviceRepository>();
@@ -25,7 +28,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldReturnDevices_WhenStateExists()
         {
-            // Arrange
+            // Arrange: repository contains devices with requested state
             var state = DeviceState.Available;
 
             var devices = new List<Device>
@@ -41,12 +44,12 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var result = await _useCase.ExecuteAsync(state);
 
-            // Assert
+            // Assert: filtered devices returned
             result.Should().NotBeNull();
             result.Should().HaveCount(2);
-
             result.All(d => d.State == state).Should().BeTrue();
 
+            // Verify repository access
             _repositoryMock.Verify(
                 r => r.GetByStateAsync(state),
                 Times.Once
@@ -56,7 +59,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldReturnEmptyList_WhenNoDevicesMatchState()
         {
-            // Arrange
+            // Arrange: repository returns no matching devices
             var state = DeviceState.Inactive;
 
             _repositoryMock
@@ -66,10 +69,11 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var result = await _useCase.ExecuteAsync(state);
 
-            // Assert
+            // Assert: empty result expected
             result.Should().NotBeNull();
             result.Should().BeEmpty();
 
+            // Verify repository access
             _repositoryMock.Verify(
                 r => r.GetByStateAsync(state),
                 Times.Once

@@ -10,11 +10,14 @@ using Xunit;
 
 namespace Devices.Application.Tests.UseCases.ReadDevice
 {
+    // Unit tests validating GetAllDevicesUseCase behavior
+    // Ensures devices are correctly retrieved from repository
     public sealed class GetAllDevicesUseCaseTests
     {
         private readonly Mock<IDeviceRepository> _repositoryMock;
         private readonly GetAllDevicesUseCase _useCase;
 
+        // Initializes mocked dependencies for isolated unit testing
         public GetAllDevicesUseCaseTests()
         {
             _repositoryMock = new Mock<IDeviceRepository>();
@@ -24,7 +27,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldReturnAllDevices_WhenDevicesExist()
         {
-            // Arrange
+            // Arrange: repository contains devices
             var devices = new List<Device>
             {
                 Device.Create("Device 1", "Brand A"),
@@ -38,7 +41,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var result = await _useCase.ExecuteAsync();
 
-            // Assert
+            // Assert: all devices returned
             result.Should().NotBeNull();
             result.Should().HaveCount(2);
 
@@ -46,6 +49,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
                   .Should()
                   .Contain(new[] { "Device 1", "Device 2" });
 
+            // Verify repository access
             _repositoryMock.Verify(
                 r => r.GetAllAsync(),
                 Times.Once
@@ -55,7 +59,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldReturnEmptyList_WhenNoDevicesExist()
         {
-            // Arrange
+            // Arrange: repository returns empty collection
             _repositoryMock
                 .Setup(r => r.GetAllAsync())
                 .ReturnsAsync(new List<Device>());
@@ -63,10 +67,11 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var result = await _useCase.ExecuteAsync();
 
-            // Assert
+            // Assert: empty result expected
             result.Should().NotBeNull();
             result.Should().BeEmpty();
 
+            // Verify repository access
             _repositoryMock.Verify(
                 r => r.GetAllAsync(),
                 Times.Once

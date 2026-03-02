@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection;
 using Devices.Application.DTOs;
 using Devices.Application.Interfaces;
 using Devices.Application.UseCases.PatchDevice;
@@ -12,11 +11,14 @@ using Xunit;
 
 namespace Devices.Application.Tests.UseCases.PatchDevice
 {
+    // Unit tests validating PatchDeviceUseCase behavior
+    // Ensures partial updates are correctly applied and persisted
     public sealed class PatchDeviceUseCaseTests
     {
         private readonly Mock<IDeviceRepository> _repositoryMock;
         private readonly PatchDeviceUseCase _useCase;
 
+        // Initializes mocked dependencies for isolated unit testing
         public PatchDeviceUseCaseTests()
         {
             _repositoryMock = new Mock<IDeviceRepository>();
@@ -26,7 +28,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
         [Fact]
         public async Task ExecuteAsync_ShouldPatchName_WhenOnlyNameIsProvided()
         {
-            // Arrange
+            // Arrange: existing device with original values
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Old Name", "Old Brand");
 
@@ -43,10 +45,11 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
             // Act
             var result = await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: only name is updated
             result.Name.Should().Be("New Name");
             result.Brand.Should().Be("Old Brand");
 
+            // Verify persistence update
             _repositoryMock.Verify(
                 r => r.UpdateAsync(device),
                 Times.Once
@@ -56,7 +59,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
         [Fact]
         public async Task ExecuteAsync_ShouldPatchBrand_WhenOnlyBrandIsProvided()
         {
-            // Arrange
+            // Arrange: device with existing brand
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Name", "Old Brand");
 
@@ -73,7 +76,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
             // Act
             var result = await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: brand updated without affecting name
             result.Name.Should().Be("Name");
             result.Brand.Should().Be("New Brand");
 
@@ -86,7 +89,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
         [Fact]
         public async Task ExecuteAsync_ShouldPatchState_WhenOnlyStateIsProvided()
         {
-            // Arrange
+            // Arrange: active device
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Name", "Brand");
 
@@ -103,7 +106,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
             // Act
             var result = await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: state successfully changed
             result.State.Should().Be(DeviceState.Inactive);
 
             _repositoryMock.Verify(
@@ -115,7 +118,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
         [Fact]
         public async Task ExecuteAsync_ShouldPatchNameAndBrand_WhenBothAreProvided()
         {
-            // Arrange
+            // Arrange: device before patch operation
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Old Name", "Old Brand");
 
@@ -133,7 +136,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
             // Act
             var result = await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: both fields updated
             result.Name.Should().Be("New Name");
             result.Brand.Should().Be("New Brand");
 
@@ -146,7 +149,7 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowDomainException_WhenDeviceDoesNotExist()
         {
-            // Arrange
+            // Arrange: repository returns null device
             var command = new PatchDeviceCommand
             {
                 Id = Guid.NewGuid(),
@@ -160,11 +163,12 @@ namespace Devices.Application.Tests.UseCases.PatchDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: not found scenario
             await act.Should()
                 .ThrowAsync<DomainException>()
                 .WithMessage("Device not found.");
 
+            // Ensure update was never attempted
             _repositoryMock.Verify(
                 r => r.UpdateAsync(It.IsAny<Device>()),
                 Times.Never

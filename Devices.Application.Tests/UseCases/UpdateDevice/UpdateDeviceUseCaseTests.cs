@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection;
 using Devices.Application.DTOs;
 using Devices.Application.Interfaces;
 using Devices.Application.UseCases.UpdateDevice;
@@ -12,11 +11,14 @@ using Xunit;
 
 namespace Devices.Application.Tests.UseCases.UpdateDevice
 {
+    // Unit tests validating UpdateDeviceUseCase behavior
+    // Ensures full device updates and validation rules enforcement
     public sealed class UpdateDeviceUseCaseTests
     {
         private readonly Mock<IDeviceRepository> _repositoryMock;
         private readonly UpdateDeviceUseCase _useCase;
 
+        // Initializes mocked dependencies for isolated unit testing
         public UpdateDeviceUseCaseTests()
         {
             _repositoryMock = new Mock<IDeviceRepository>();
@@ -26,7 +28,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
         [Fact]
         public async Task ExecuteAsync_ShouldUpdateDevice_WhenCommandIsValid()
         {
-            // Arrange
+            // Arrange: existing device and valid update command
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Old Name", "Old Brand");
 
@@ -44,12 +46,13 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
             // Act
             var result = await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: device updated successfully
             result.Should().NotBeNull();
             result.Name.Should().Be("New Name");
             result.Brand.Should().Be("New Brand");
             result.State.Should().Be(DeviceState.Available);
 
+            // Verify persistence update
             _repositoryMock.Verify(
                 r => r.UpdateAsync(device),
                 Times.Once
@@ -59,7 +62,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowDomainException_WhenDeviceDoesNotExist()
         {
-            // Arrange
+            // Arrange: repository returns null device
             var command = new UpdateDeviceCommand(
                 Id: Guid.NewGuid(),
                 Name: "Name",
@@ -74,11 +77,12 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: not found scenario
             await act.Should()
                 .ThrowAsync<DomainException>()
                 .WithMessage("Device not found.");
 
+            // Ensure update was never attempted
             _repositoryMock.Verify(
                 r => r.UpdateAsync(It.IsAny<Device>()),
                 Times.Never
@@ -88,7 +92,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowDomainException_WhenNameIsNull()
         {
-            // Arrange
+            // Arrange: invalid command without name
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Name", "Brand");
 
@@ -106,7 +110,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: validation failure
             await act.Should()
                 .ThrowAsync<DomainException>()
                 .WithMessage("Name is required.");
@@ -120,7 +124,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowDomainException_WhenBrandIsNull()
         {
-            // Arrange
+            // Arrange: invalid command without brand
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Name", "Brand");
 
@@ -138,7 +142,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: validation failure
             await act.Should()
                 .ThrowAsync<DomainException>()
                 .WithMessage("Brand is required.");
@@ -152,7 +156,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowDomainException_WhenStateIsNull()
         {
-            // Arrange
+            // Arrange: invalid command without state
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Name", "Brand");
 
@@ -170,7 +174,7 @@ namespace Devices.Application.Tests.UseCases.UpdateDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(command);
 
-            // Assert
+            // Assert: validation failure
             await act.Should()
                 .ThrowAsync<DomainException>()
                 .WithMessage("State is required.");

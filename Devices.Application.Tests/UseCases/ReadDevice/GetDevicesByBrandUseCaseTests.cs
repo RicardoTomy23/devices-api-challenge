@@ -10,11 +10,14 @@ using Xunit;
 
 namespace Devices.Application.Tests.UseCases.ReadDevice
 {
+    // Unit tests validating GetDevicesByBrandUseCase behavior
+    // Ensures devices are filtered correctly by brand
     public sealed class GetDevicesByBrandUseCaseTests
     {
         private readonly Mock<IDeviceRepository> _repositoryMock;
         private readonly GetDevicesByBrandUseCase _useCase;
 
+        // Initializes mocked dependencies for isolated unit testing
         public GetDevicesByBrandUseCaseTests()
         {
             _repositoryMock = new Mock<IDeviceRepository>();
@@ -24,7 +27,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldReturnDevices_WhenBrandExists()
         {
-            // Arrange
+            // Arrange: repository contains devices for requested brand
             var brand = "Apple";
 
             var devices = new List<Device>
@@ -40,12 +43,12 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var result = await _useCase.ExecuteAsync(brand);
 
-            // Assert
+            // Assert: filtered devices returned
             result.Should().NotBeNull();
             result.Should().HaveCount(2);
-
             result.All(d => d.Brand == brand).Should().BeTrue();
 
+            // Verify repository access
             _repositoryMock.Verify(
                 r => r.GetByBrandAsync(brand),
                 Times.Once
@@ -55,7 +58,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldReturnEmptyList_WhenBrandDoesNotExist()
         {
-            // Arrange
+            // Arrange: repository returns no devices
             var brand = "NonExistingBrand";
 
             _repositoryMock
@@ -65,10 +68,11 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var result = await _useCase.ExecuteAsync(brand);
 
-            // Assert
+            // Assert: empty result expected
             result.Should().NotBeNull();
             result.Should().BeEmpty();
 
+            // Verify repository access
             _repositoryMock.Verify(
                 r => r.GetByBrandAsync(brand),
                 Times.Once

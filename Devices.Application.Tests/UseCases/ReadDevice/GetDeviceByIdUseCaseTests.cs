@@ -1,5 +1,4 @@
 ﻿using System;
-using Devices.Application.DTOs;
 using Devices.Application.Interfaces;
 using Devices.Application.UseCases.ReadDevice;
 using Devices.Domain.Entities;
@@ -10,11 +9,14 @@ using Xunit;
 
 namespace Devices.Application.Tests.UseCases.ReadDevice
 {
+    // Unit tests validating GetDeviceByIdUseCase behavior
+    // Ensures device retrieval and not-found handling
     public sealed class GetDeviceByIdUseCaseTests
     {
         private readonly Mock<IDeviceRepository> _repositoryMock;
         private readonly GetDeviceByIdUseCase _useCase;
 
+        // Initializes mocked dependencies for isolated unit testing
         public GetDeviceByIdUseCaseTests()
         {
             _repositoryMock = new Mock<IDeviceRepository>();
@@ -24,7 +26,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldReturnDevice_WhenDeviceExists()
         {
-            // Arrange
+            // Arrange: existing device in repository
             var deviceId = Guid.NewGuid();
             var device = Device.Create("Device Name", "Device Brand");
 
@@ -35,12 +37,13 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var result = await _useCase.ExecuteAsync(deviceId);
 
-            // Assert
+            // Assert: device successfully returned
             result.Should().NotBeNull();
             result.Id.Should().Be(device.Id);
             result.Name.Should().Be("Device Name");
             result.Brand.Should().Be("Device Brand");
 
+            // Verify repository access
             _repositoryMock.Verify(
                 r => r.GetByIdAsync(deviceId),
                 Times.Once
@@ -50,7 +53,7 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
         [Fact]
         public async Task ExecuteAsync_ShouldThrowDomainException_WhenDeviceDoesNotExist()
         {
-            // Arrange
+            // Arrange: repository returns null device
             var deviceId = Guid.NewGuid();
 
             _repositoryMock
@@ -60,11 +63,12 @@ namespace Devices.Application.Tests.UseCases.ReadDevice
             // Act
             var act = async () => await _useCase.ExecuteAsync(deviceId);
 
-            // Assert
+            // Assert: not found scenario
             await act.Should()
                 .ThrowAsync<DomainException>()
                 .WithMessage("Device not found.");
 
+            // Verify repository was queried
             _repositoryMock.Verify(
                 r => r.GetByIdAsync(deviceId),
                 Times.Once
